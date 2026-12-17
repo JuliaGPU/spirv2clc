@@ -1,0 +1,49 @@
+; The native_* math builtins (implementation-defined precision) translate to the
+; OpenCL C functions of the same name, like the half_* ones.
+; RUN: %spirv2clc --asm %s | %clang -c -cl-std=CL1.2 -x cl - -o /dev/null
+; RUN: %spirv2clc --asm %s | %FileCheck %s
+               OpCapability Kernel
+               OpCapability Addresses
+        %ext = OpExtInstImport "OpenCL.std"
+               OpMemoryModel Physical64 OpenCL
+               OpEntryPoint Kernel %k "test"
+       %void = OpTypeVoid
+        %f32 = OpTypeFloat 32
+    %p_g_f32 = OpTypePointer CrossWorkgroup %f32
+       %fnty = OpTypeFunction %void %p_g_f32 %f32 %f32
+          %k = OpFunction %void None %fnty
+        %out = OpFunctionParameter %p_g_f32
+          %x = OpFunctionParameter %f32
+          %y = OpFunctionParameter %f32
+        %lbl = OpLabel
+        %r0 = OpExtInst %f32 %ext native_cos %x
+        %r1 = OpExtInst %f32 %ext native_exp %r0
+        %r2 = OpExtInst %f32 %ext native_exp2 %r1
+        %r3 = OpExtInst %f32 %ext native_exp10 %r2
+        %r4 = OpExtInst %f32 %ext native_log %r3
+        %r5 = OpExtInst %f32 %ext native_log2 %r4
+        %r6 = OpExtInst %f32 %ext native_log10 %r5
+        %r7 = OpExtInst %f32 %ext native_recip %r6
+        %r8 = OpExtInst %f32 %ext native_rsqrt %r7
+        %r9 = OpExtInst %f32 %ext native_sin %r8
+       %r10 = OpExtInst %f32 %ext native_sqrt %r9
+       %r11 = OpExtInst %f32 %ext native_tan %r10
+       %div = OpExtInst %f32 %ext native_divide %r11 %y
+       %pow = OpExtInst %f32 %ext native_powr %div %y
+               OpStore %out %pow
+               OpReturn
+               OpFunctionEnd
+; CHECK: native_cos(
+; CHECK: native_exp(
+; CHECK: native_exp2(
+; CHECK: native_exp10(
+; CHECK: native_log(
+; CHECK: native_log2(
+; CHECK: native_log10(
+; CHECK: native_recip(
+; CHECK: native_rsqrt(
+; CHECK: native_sin(
+; CHECK: native_sqrt(
+; CHECK: native_tan(
+; CHECK: native_divide(
+; CHECK: native_powr(
